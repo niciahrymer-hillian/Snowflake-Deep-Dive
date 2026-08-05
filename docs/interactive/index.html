@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowflake-Deep-Dive — Interactive Tour</title>
+<style>
+  :root { --bg:#04141a; --accent:#0EA5E9; --panel:#0000002e; --text:#e6e6e6; --muted:#9aa0a6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,Segoe UI,Roboto,sans-serif;
+         background:var(--bg); color:var(--text); }
+  header { padding:18px 24px; border-bottom:1px solid #ffffff14; }
+  header h1 { margin:0; font-size:18px; }
+  header p { margin:4px 0 0; color:var(--muted); font-size:13px; }
+  .pills { display:flex; gap:8px; padding:12px 24px; flex-wrap:wrap; }
+  .pill { padding:6px 12px; border-radius:999px; font-size:12px; cursor:pointer;
+          background:var(--panel); border:1px solid #ffffff1a; color:var(--muted); }
+  .pill.active { background:var(--accent); color:#000; font-weight:600; border-color:var(--accent); }
+  main { display:grid; grid-template-columns:1fr 1fr; gap:0; min-height:60vh; }
+  .lesson, .practice { padding:24px; }
+  .lesson { border-right:1px solid #ffffff14; }
+  .lesson h2 { color:var(--accent); margin-top:0; }
+  .practice h3 { margin-top:0; color:var(--muted); text-transform:uppercase; font-size:12px; letter-spacing:1px; }
+  textarea { width:100%; min-height:240px; background:#0000005c; color:var(--text);
+             border:1px solid #ffffff1a; border-radius:8px; padding:12px; font-family:ui-monospace,Menlo,monospace; font-size:13px; }
+  button { background:var(--accent); color:#000; border:0; border-radius:8px; padding:10px 16px;
+           font-weight:600; cursor:pointer; margin-top:10px; }
+  button.ghost { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  pre.out { background:#000000a1; border-radius:8px; padding:12px; min-height:60px; white-space:pre-wrap; font-size:13px; }
+  .hint { display:none; margin-top:10px; padding:12px; border-left:3px solid var(--accent);
+          background:#ffffff0a; border-radius:4px; font-size:13px; }
+  nav { display:flex; justify-content:space-between; padding:16px 24px; border-top:1px solid #ffffff14; }
+  .badge { display:inline-block; background:var(--accent); color:#000; font-size:11px; font-weight:700;
+           padding:2px 8px; border-radius:4px; margin-left:8px; vertical-align:middle; }
+  .engine { font-size:12px; color:var(--muted); margin-bottom:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Snowflake-Deep-Dive<span class="badge">Chain I</span></h1>
+  <p>Interactive tour · concept diagrams + sql.js examples. Left: the lesson. Right: practice with hints.</p>
+</header>
+<div class="pills" id="pills"></div>
+<main>
+  <section class="lesson" id="lesson"></section>
+  <section class="practice">
+    <h3>Practice</h3>
+    <div class="engine">concept diagrams + sql.js examples</div>
+    <textarea id="code" spellcheck="false"></textarea>
+    <div>
+      <button onclick="run()">▶ Run</button>
+      <button class="ghost" onclick="toggleHint()">💡 Hint</button>
+    </div>
+    <pre class="out" id="out">// output appears here</pre>
+    <div class="hint" id="hint"></div>
+  </section>
+</main>
+<nav>
+  <button class="ghost" onclick="go(-1)">← Previous</button>
+  <span id="counter"></span>
+  <button class="ghost" onclick="go(1)">Next →</button>
+</nav>
+<script>
+const LESSONS = [{"title": "Storage vs Compute \u2014 elasticity diagram", "short": "Storage vs Compute", "body": "<p>Storage vs Compute \u2014 elasticity diagram. This lesson introduces the concept and gives you a task to practice it.</p><p style='color:var(--muted)'>See <code>docs/LESSON_PLAN.md</code> for the full treatment.</p>", "starter": "// TODO: complete this lesson's exercise", "hint": "Check the matching section in docs/LESSON_PLAN.md for the approach."}, {"title": "Time Travel \u2014 UNDROP, AT timestamp, BEFORE query id", "short": "Time Travel", "body": "<p>Time Travel \u2014 UNDROP, AT timestamp, BEFORE query id. This lesson introduces the concept and gives you a task to practice it.</p><p style='color:var(--muted)'>See <code>docs/LESSON_PLAN.md</code> for the full treatment.</p>", "starter": "// TODO: complete this lesson's exercise", "hint": "Check the matching section in docs/LESSON_PLAN.md for the approach."}, {"title": "Zero-copy cloning \u2014 CREATE TABLE clone CLONE", "short": "Zero-copy cloning", "body": "<p>Zero-copy cloning \u2014 CREATE TABLE clone CLONE. This lesson introduces the concept and gives you a task to practice it.</p><p style='color:var(--muted)'>See <code>docs/LESSON_PLAN.md</code> for the full treatment.</p>", "starter": "// TODO: complete this lesson's exercise", "hint": "Check the matching section in docs/LESSON_PLAN.md for the approach."}, {"title": "Snowpark \u2014 Python in Snowflake compute", "short": "Snowpark", "body": "<p>Snowpark \u2014 Python in Snowflake compute. This lesson introduces the concept and gives you a task to practice it.</p><p style='color:var(--muted)'>See <code>docs/LESSON_PLAN.md</code> for the full treatment.</p>", "starter": "// TODO: complete this lesson's exercise", "hint": "Check the matching section in docs/LESSON_PLAN.md for the approach."}];
+let i = 0;
+function render() {
+  const l = LESSONS[i];
+  document.getElementById('lesson').innerHTML =
+    '<h2>'+l.title+'</h2>'+l.body;
+  document.getElementById('code').value = l.starter || '// TODO: write your solution here';
+  document.getElementById('hint').innerHTML = l.hint || 'Hint to be written.';
+  document.getElementById('hint').style.display='none';
+  document.getElementById('out').textContent='// output appears here';
+  document.getElementById('counter').textContent = (i+1)+' / '+LESSONS.length;
+  document.querySelectorAll('.pill').forEach((p,idx)=>p.classList.toggle('active',idx===i));
+}
+function go(d) { i=Math.max(0,Math.min(LESSONS.length-1,i+d)); render(); }
+function toggleHint() { const h=document.getElementById('hint'); h.style.display = h.style.display==='block'?'none':'block'; }
+function run() {
+  document.getElementById('out').textContent =
+    'This scaffold tour does not yet wire the concept diagrams + sql.js examples engine.\n'+
+    'Execution engine to implement: concept diagrams + sql.js examples.\n'+
+    'See docs/LESSON_PLAN.md for what this lesson should run.';
+}
+const pills = document.getElementById('pills');
+LESSONS.forEach((l,idx)=>{ const b=document.createElement('div'); b.className='pill';
+  b.textContent=(idx+1)+'. '+l.short; b.onclick=()=>{i=idx;render();}; pills.appendChild(b); });
+render();
+</script>
+</body>
+</html>
